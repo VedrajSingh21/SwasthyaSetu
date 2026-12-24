@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 export interface VoiceProcessInput {
   transcript: string;
@@ -19,15 +19,6 @@ export interface VoiceProcessResult {
 
 @Injectable()
 export class BhashiniService {
-  private readonly logger = new Logger(BhashiniService.name);
-  private readonly bhashiniApiKey: string | undefined;
-  private readonly bhashiniUserId: string | undefined;
-
-  constructor() {
-    this.bhashiniApiKey = process.env.BHASHINI_API_KEY;
-    this.bhashiniUserId = process.env.BHASHINI_USER_ID;
-  }
-
   // Common Indic Medical Terminology Lexicon for Bharat / Rural Care
   private readonly indicativeLexicon: Record<string, { en: string; category: string; severity?: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' }> = {
     // Hindi / Urdu / Hinglish
@@ -72,32 +63,7 @@ export class BhashiniService {
     const lower = raw.toLowerCase();
     const detectedLanguage = input.sourceLanguage || (/[ऀ-ॿ]/.test(raw) ? 'hi' : 'en-IN');
 
-    // 1. If Bhashini API keys are present, call official National Language Translation Mission pipeline
-    if (this.bhashiniApiKey && this.bhashiniUserId) {
-      try {
-        const response = await fetch('https://dhruva-api.bhashini.gov.in/services/inference/translation', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': this.bhashiniApiKey,
-            'userID': this.bhashiniUserId,
-          },
-          body: JSON.stringify({
-            pipelineTasks: [{ taskType: 'translation', config: { language: { sourceLanguage: detectedLanguage, targetLanguage: 'en' } } }],
-            inputData: { input: [{ source: raw }] }
-          })
-        });
-        const data = await response.json();
-        const translated = data?.pipelineResponse?.[0]?.output?.[0]?.target;
-        if (translated) {
-          return this.extractClinicalEntities(raw, detectedLanguage, translated);
-        }
-      } catch (err: any) {
-        this.logger.warn(`Bhashini API call fallback: ${err.message}`);
-      }
-    }
-
-    // 2. High-performance offline / deterministic Indic-medical translation
+    // Local illustrative lexicon only; never send transcripts to an external service.
     let translated = raw;
     const matchedSymptoms: string[] = [];
     let highestSeverity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' = 'LOW';
@@ -135,16 +101,4 @@ export class BhashiniService {
     };
   }
 
-  private extractClinicalEntities(raw: string, lang: string, translated: string): VoiceProcessResult {
-    return {
-      originalText: raw,
-      detectedLanguage: lang,
-      translatedEnglish: translated,
-      extractedClinicalTerms: {
-        chiefComplaint: translated.split('.')[0],
-        symptoms: [translated],
-        severityHint: translated.toLowerCase().includes('chest') ? 'CRITICAL' : 'MEDIUM',
-      }
-    };
-  }
 }

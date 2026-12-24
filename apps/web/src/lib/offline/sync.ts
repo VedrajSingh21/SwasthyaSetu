@@ -1,7 +1,7 @@
 import { offlineDb } from './db';
 import type { SyncOperation } from '@swasthyasetu/types';
 
-const API_URL = 'http://localhost:3000';
+import { localDemoApiUrl } from '../api';
 const MAX_RETRIES = 3;
 
 class SyncService {
@@ -59,7 +59,7 @@ class SyncService {
         additionalContext: formData.history,
       };
 
-      const response = await fetch(`${API_URL}/assessments/process`, {
+      const response = await fetch(localDemoApiUrl('/assessments/process'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

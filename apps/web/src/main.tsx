@@ -79,6 +79,9 @@ const router = createBrowserRouter([
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
+    <div role="note" className="bg-amber-100 text-amber-950 text-center py-2 px-4 text-sm">
+      Demonstration only — use fictional data. Not clinical advice or live healthcare services.
+    </div>
     <RouterProvider router={router} />
   </React.StrictMode>,
 )

@@ -2,8 +2,8 @@ import { Controller, Post, Body, Get, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { AuthGuard } from './guards/auth.guard.js';
 import { CurrentUser, Public } from './decorators/roles.decorator.js';
-import { IsNotEmpty, IsString, IsOptional } from 'class-validator';
-import { UserRole } from './auth.types.js';
+import { IsNotEmpty, IsString, IsOptional, IsIn } from 'class-validator';
+import type { UserRole } from './auth.types.js';
 
 export class SendOtpDto {
   @IsNotEmpty()
@@ -11,6 +11,7 @@ export class SendOtpDto {
   phone: string;
 
   @IsOptional()
+  @IsIn(['PATIENT', 'FACILITY_STAFF', 'ASHA_WORKER', 'DISTRICT_ADMIN'])
   role?: UserRole;
 }
 
@@ -34,6 +35,7 @@ export class StaffLoginDto {
   facilityId?: string;
 
   @IsOptional()
+  @IsIn(['PATIENT', 'FACILITY_STAFF', 'ASHA_WORKER', 'DISTRICT_ADMIN'])
   role?: UserRole;
 }
 
