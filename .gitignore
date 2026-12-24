@@ -38,3 +38,8 @@ yarn-error.log*
 *.pem
 .turbo-clone-temp/
 .claude/
+
+# Environment files (only checked-in examples are permitted)
+.env.*
+!.env.example
+*.tsbuildinfo

@@ -1,5 +1,5 @@
 import { Controller, Post, Body } from '@nestjs/common';
-import { SmsService, SmsTemplate } from './sms.service.js';
+import { SmsService, type SmsTemplate } from './sms.service.js';
 import { IsNotEmpty, IsString, IsObject } from 'class-validator';
 
 export class SendNotificationDto {

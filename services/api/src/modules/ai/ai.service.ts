@@ -1,28 +1,16 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { AiProvider, AiAssessmentInput, AiExtractionResult } from './providers/provider.interface.js';
 import { MockAiProvider } from './providers/mock.provider.js';
-import { GeminiProvider } from './providers/gemini.provider.js';
-import * as dotenv from 'dotenv';
-dotenv.config();
 
 @Injectable()
 export class AiService {
   private readonly provider: AiProvider;
 
   constructor() {
-    const aiProvider = process.env.AI_PROVIDER || 'mock';
-    if (aiProvider === 'gemini') {
-      const apiKey = process.env.MODEL_API_KEY || '';
-      if (!apiKey) {
-        throw new Error('MODEL_API_KEY is missing. Cannot initialize GeminiProvider.');
-      }
-      console.log('MODEL_API_KEY configured: true');
-      this.provider = new GeminiProvider(apiKey);
-    } else if (aiProvider === 'mock') {
-      this.provider = new MockAiProvider();
-    } else {
-      throw new Error(`Unsupported AI_PROVIDER configuration: ${aiProvider}`);
+    if (process.env.AI_PROVIDER && process.env.AI_PROVIDER !== 'mock') {
+      throw new Error('Only the synthetic mock AI provider is available.');
     }
+    this.provider = new MockAiProvider();
   }
 
   async extractCareRequirements(input: AiAssessmentInput): Promise<AiExtractionResult> {

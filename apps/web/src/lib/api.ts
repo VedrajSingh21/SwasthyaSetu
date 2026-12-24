@@ -25,7 +25,17 @@ export class TimeoutError extends Error {
 }
 
 const env = (import.meta as any).env || {};
-const API_BASE_URL = env.VITE_API_URL || 'http://localhost:3000';
+export function localDemoApiUrl(endpoint: string): string {
+  const base = new URL(env.VITE_API_URL || 'http://127.0.0.1:3000');
+  const loopback = ['localhost', '127.0.0.1', '[::1]'];
+  const target = new URL(endpoint, base);
+  if (!loopback.includes(window.location.hostname) || !loopback.includes(base.hostname) ||
+      !['http:', 'https:'].includes(base.protocol) || base.username || base.password ||
+      base.pathname !== '/' || base.search || base.hash || target.origin !== base.origin) {
+    throw new NetworkError('The synthetic demo API is only available on loopback.');
+  }
+  return target.href;
+}
 
 interface FetchOptions extends RequestInit {
   timeoutMs?: number;
@@ -37,12 +47,10 @@ interface FetchOptions extends RequestInit {
 async function apiFetch<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
   const { timeoutMs = 10000, headers, ...restOptions } = options;
   
+  const url = localDemoApiUrl(endpoint);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-  const url = endpoint.startsWith('http') 
-    ? endpoint 
-    : `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
 
   try {
     const response = await fetch(url, {

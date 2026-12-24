@@ -90,9 +90,9 @@ export class ReferralsService {
     });
 
     // Notify patient via DLT SMS Gateway if phone number available
-    if (this.smsService && patient.contact) {
+    if (this.smsService && patient.phone) {
       this.smsService.sendSms({
-        toPhone: patient.contact,
+        toPhone: patient.phone,
         template: 'REFERRAL_CREATED',
         params: {
           patientName: patient.name,

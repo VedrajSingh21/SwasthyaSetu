@@ -1,12 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
+import { assertLocalDemoConfig, allowedDemoOrigins } from './demo-config.js';
 
 async function bootstrap() {
+  assertLocalDemoConfig(process.env);
   const app = await NestFactory.create(AppModule);
 
-  const allowedOriginsEnv = process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:3000';
-  const allowedOrigins = allowedOriginsEnv.split(',').map(o => o.trim()).filter(Boolean);
+  const allowedOrigins = allowedDemoOrigins(process.env.ALLOWED_ORIGINS);
 
   app.enableCors({
     origin: allowedOrigins,
@@ -21,6 +22,6 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
 }
 await bootstrap();

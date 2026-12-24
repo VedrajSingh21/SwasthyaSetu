@@ -16,6 +16,16 @@ describe('AiService', () => {
     service = module.get<AiService>(AiService);
   });
 
+  it('rejects live provider configuration without constructing an adapter', () => {
+    const previous = process.env.AI_PROVIDER;
+    try {
+      process.env.AI_PROVIDER = 'gemini';
+      expect(() => new AiService()).toThrow(/mock AI provider/);
+    } finally {
+      process.env.AI_PROVIDER = previous;
+    }
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });

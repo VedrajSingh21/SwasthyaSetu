@@ -12,7 +12,7 @@ export class AuthService {
   private readonly otpStore = new Map<string, OtpRecord>();
 
   constructor(@Inject(DATABASE_CONNECTION) private readonly db: PostgresJsDatabase<typeof schema>) {
-    this.jwtSecret = process.env.JWT_SECRET || 'swasthyasetu-secret-jwt-key-sih-2026';
+    this.jwtSecret = process.env.JWT_SECRET || randomBytes(32).toString('hex');
   }
 
   // --- JWT Helpers (Standard HMAC-SHA256) ---
@@ -71,23 +71,23 @@ export class AuthService {
 
   // --- Phone OTP Lifecycle (Rural / ASHA First) ---
 
-  async sendOtp(phone: string, role: UserRole = 'PATIENT'): Promise<{ success: boolean; message: string; demoOtp?: string }> {
+  async sendOtp(phone: string, role: UserRole = 'PATIENT'): Promise<{ success: boolean; message: string; demoOtp: string; simulated: true }> {
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     if (cleanPhone.length < 10) {
       throw new BadRequestException('Invalid 10-digit mobile number');
     }
 
-    // In production, integrate with SMS gateway; for local/demo provide stable deterministic OTP
-    const isDev = process.env.NODE_ENV !== 'production';
-    const otp = isDev ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
+    // Local synthetic demo only: no SMS delivery or identity verification.
+    const otp = '123456';
 
     const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
     this.otpStore.set(cleanPhone, { phone: cleanPhone, otp, expiresAt, role });
 
     return {
       success: true,
-      message: `OTP sent successfully to +91-${cleanPhone}`,
-      ...(isDev ? { demoOtp: otp } : {}),
+      message: 'Simulated OTP generated; no SMS was sent.',
+      demoOtp: otp,
+      simulated: true,
     };
   }
 
@@ -96,29 +96,26 @@ export class AuthService {
     const record = this.otpStore.get(cleanPhone);
 
     if (!record) {
-      // In dev fallback allow 123456
-      if (otp !== '123456') {
-        throw new UnauthorizedException('OTP expired or not requested');
-      }
+      throw new UnauthorizedException('OTP expired or not requested');
     } else {
       if (Date.now() > record.expiresAt) {
         this.otpStore.delete(cleanPhone);
         throw new UnauthorizedException('OTP has expired. Please request a new one.');
       }
-      if (record.otp !== otp && otp !== '123456') {
+      if (record.otp !== otp) {
         throw new UnauthorizedException('Incorrect OTP code');
       }
       this.otpStore.delete(cleanPhone);
     }
 
     // Find or create patient record in database
-    let patient = (await this.db.select().from(schema.patients).where(eq(schema.patients.contact, cleanPhone)).limit(1))[0];
+    let patient = (await this.db.select().from(schema.patients).where(eq(schema.patients.phone, cleanPhone)).limit(1))[0];
 
     if (!patient) {
       // Auto-register rural patient if new
       const [newPatient] = await this.db.insert(schema.patients).values({
         name: `Patient (${cleanPhone.slice(-4)})`,
-        contact: cleanPhone,
+        phone: cleanPhone,
         gender: 'Not specified',
       }).returning();
       patient = newPatient;

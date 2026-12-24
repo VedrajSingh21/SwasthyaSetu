@@ -5,5 +5,8 @@
   "types": "./src/index.ts",
   "devDependencies": {
     "typescript": "^5.0.2"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
   }
 }
